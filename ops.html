@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>HYPEAGE Live Ops Console · v0.9b RC1</title>
+  <style>
+    :root {
+      --bg: #080d14;
+      --panel: #101926;
+      --panel2: #152233;
+      --bdr: #263a52;
+      --cyan: #00e5ff;
+      --volt: #ccff00;
+      --gold: #ffd700;
+      --mint: #00ee88;
+      --rose: #ff5566;
+      --txt: #eaf4ff;
+      --muted: #8aa4c0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #102036 0%, var(--bg) 55%);
+      color: var(--txt);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--bdr); margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.04em; color: var(--cyan); }
+    .badge {
+      font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: #1a2810; border: 1px solid var(--volt); color: var(--volt);
+    }
+    .auth-bar {
+      background: var(--panel); border: 1px solid var(--bdr); border-radius: 14px;
+      padding: 14px; display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px;
+      align-items: end; margin-bottom: 16px;
+    }
+    @media (max-width: 780px) { .auth-bar { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; background: #0a111a; color: var(--txt); border: 1px solid #2b425d;
+      border-radius: 9px; padding: 9px 11px; font-size: 0.9rem; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    textarea { resize: vertical; min-height: 82px; }
+    button {
+      cursor: pointer; border: 1px solid var(--bdr); background: var(--panel2); color: var(--txt);
+      font-weight: 700; font-size: 0.86rem; padding: 9px 14px; border-radius: 9px; transition: 0.15s;
+    }
+    button:hover { filter: brightness(1.14); }
+    .btn-primary { background: #004c7a; border-color: var(--cyan); color: #fff; }
+    .btn-mint { background: #12402b; border-color: var(--mint); color: #d8ffec; }
+    .btn-gold { background: #3b2a07; border-color: var(--gold); color: #fff3b0; }
+    .btn-danger { background: #3c141c; border-color: var(--rose); color: #ffd4da; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
+    .status-banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: 700;
+      margin-bottom: 16px; display: none;
+    }
+    .status-banner.ok { display: block; background: #102e22; border: 1px solid var(--mint); color: #9effcf; }
+    .status-banner.err { display: block; background: #31131a; border: 1px solid var(--rose); color: #ffb3be; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 18px;
+    }
+    @media (max-width: 980px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--bdr); border-radius: 12px; padding: 12px 14px;
+    }
+    .kpi-lbl { font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 1.35rem; font-weight: 900; color: var(--gold); margin-top: 2px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      background: #0f1824; border: 1px solid var(--bdr); color: var(--muted);
+      padding: 9px 16px; border-radius: 999px; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: #00446e; border-color: var(--cyan); color: #fff; }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .card {
+      background: var(--panel); border: 1px solid var(--bdr); border-radius: 14px;
+      padding: 18px; margin-bottom: 18px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 1.05rem; color: var(--cyan); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 780px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      text-align: left; padding: 9px 10px; border-bottom: 1px solid #1d2d40; vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 700; background: #0c141f; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
+    }
+    .pill-on { background: #123826; color: #7dffbf; border: 1px solid #00cc77; }
+    .pill-off { background: #261c22; color: #ff9aa8; border: 1px solid #884452; }
+    .pill-gold { background: #332609; color: #ffe57f; border: 1px solid #cc9900; }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+    .watch-preview {
+      background: #070b10; border: 1px dashed #355270; border-radius: 12px;
+      padding: 12px; margin-top: 10px; font-size: 0.85rem; color: #dceeff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="brand-title">HYPEAGE LIVE OPS</span>
+        <span class="badge">v0.9b · RC1 ADMIN</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="./" style="text-decoration:none;"><button type="button">쇼케이스 · 광장</button></a>
+        <a href="./wiki.html" style="text-decoration:none;"><button type="button">시스템 백과</button></a>
+      </div>
+    </header>
+
+    <div class="auth-bar">
+      <div>
+        <label for="apiUrlIn">Worker API 주소</label>
+        <input id="apiUrlIn" type="url" value="https://api.hypeage.stream" placeholder="https://api.hypeage.stream" />
+      </div>
+      <div>
+        <label for="adminSecIn">ADMIN_SECRET (Cloudflare Worker 시크릿 · 현재 탭 세션에만 유지)</label>
+        <input id="adminSecIn" type="password" placeholder="12자 이상 ADMIN_SECRET 입력" autocomplete="off" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-primary" id="btnConnect">연결 · 새로고침</button>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-lbl">활성 랭킹 러너</div><div class="kpi-val" id="kpiRankings">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">최근 7일 완주 피드</div><div class="kpi-val" id="kpiFeeds">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">보존된 얼리베타 테스터</div><div class="kpi-val" id="kpiVeterans">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">누적 선물 수령 건수</div><div class="kpi-val" id="kpiClaims">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">☁ 클라우드 세이브</div><div class="kpi-val" id="kpiCloudSaves" style="color:#55ffbb;">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">서버 기준 시각 (KST)</div><div class="kpi-val" id="kpiServerTime" style="font-size:0.95rem;color:#88e5ff;">미연결</div></div>
+    </div>
+
+    <div class="tabs" id="opsTabs">
+      <button type="button" class="tab-btn active" data-pane="pane-notices">1. 인앱 공지사항</button>
+      <button type="button" class="tab-btn" data-pane="pane-sales">2. 타임세일 · 할인</button>
+      <button type="button" class="tab-btn" data-pane="pane-gifts">3. 선물 우편함 발송</button>
+      <button type="button" class="tab-btn" data-pane="pane-versions">4. 버전 만료일 · 세대</button>
+      <button type="button" class="tab-btn" data-pane="pane-mod">5. 모더레이션 · RC1 초기화</button>
+    </div>
+
+    <!-- PANE 1: NOTICES -->
+    <section class="pane active" id="pane-notices">
+      <div class="card">
+        <h3 id="ntcFormHdr">인앱 공지사항 등록 / 수정 (최신 활성 3건 워치 자동 전송)</h3>
+        <input type="hidden" id="ntcId" value="0" />
+        <div class="grid-4">
+          <div>
+            <label>말머리 태그 (한글, 12자)</label>
+            <input id="ntcTagKo" maxlength="12" value="공지" />
+          </div>
+          <div>
+            <label>말머리 태그 (영문, 12자)</label>
+            <input id="ntcTagEn" maxlength="12" value="NEWS" />
+          </div>
+          <div>
+            <label>게시 시작 시각 (KST · 비우면 즉시)</label>
+            <input id="ntcStartDt" type="datetime-local" />
+          </div>
+          <div>
+            <label>게시 종료 시각 (KST · 비우면 무기한)</label>
+            <input id="ntcEndDt" type="datetime-local" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label>공지 제목 (한글, 최대 36자) <span id="ntcTitleKoCnt">0/36</span></label>
+            <input id="ntcTitleKo" maxlength="36" placeholder="예: HYPEAGE v0.9b (RC1) 오픈!" />
+          </div>
+          <div>
+            <label>공지 제목 (영문 · 비우면 한글과 동일, 최대 40자)</label>
+            <input id="ntcTitleEn" maxlength="40" placeholder="예: HYPEAGE v0.9b (RC1) is Live!" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label>워치 본문 (한글, 최대 220자 · 5줄 자동 줄바꿈) <span id="ntcBodyKoCnt">0/220</span></label>
+            <textarea id="ntcBodyKo" maxlength="220" placeholder="워치 원형 화면 5줄 안에 깔끔하게 들어오도록 핵심 내용을 입력해 주세요 (권장 90~130자)."></textarea>
+          </div>
+          <div>
+            <label>워치 본문 (영문 · 비우면 한글과 동일, 최대 240자)</label>
+            <textarea id="ntcBodyEn" maxlength="240" placeholder="Optional English notice body (falls back to Korean if left empty)."></textarea>
+          </div>
+        </div>
+        <div class="row-actions">
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--txt);">
+            <input id="ntcActive" type="checkbox" checked style="width:auto;" /> 즉시 활성화
+          </label>
+          <button type="button" class="btn-mint" id="btnSaveNotice">공지 저장 · 배포</button>
+          <button type="button" id="btnResetNotice">새 공지 작성 모드로 초기화</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>등록된 공지 목록</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>상태</th><th>태그 · 제목</th><th>게시 기간 (KST)</th><th>관리</th></tr>
+            </thead>
+            <tbody id="tblNotices"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 2: TIME SALES -->
+    <section class="pane" id="pane-sales">
+      <div class="card">
+        <h3 id="saleFormHdr">시간제 아이템 · 카테고리 할인 등록 (합산 최대 65% 안전 상한)</h3>
+        <input type="hidden" id="saleId" value="0" />
+        <div class="grid-3">
+          <div>
+            <label>할인 대상 품목 / 상점 탭</label>
+            <select id="saleTarget"></select>
+          </div>
+          <div>
+            <label>할인율 (5% ~ 65%)</label>
+            <input id="salePct" type="number" min="5" max="65" step="5" value="25" />
+            <div class="hint" id="salePricePreview">할인가 미리보기: -</div>
+          </div>
+          <div>
+            <label>종료 시각 (KST · 필수, 미래 시각)</label>
+            <input id="saleEndDt" type="datetime-local" />
+            <div class="quick-chips">
+              <button type="button" class="btn-sm" data-sale-hrs="6">+6시간</button>
+              <button type="button" class="btn-sm" data-sale-hrs="24">+24시간</button>
+              <button type="button" class="btn-sm" data-sale-hrs="72">+3일</button>
+              <button type="button" class="btn-sm" data-sale-hrs="168">+7일</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label>핫딜 배너명 (한글, 28자)</label>
+            <input id="saleLblKo" maxlength="28" value="주말 깜짝 타임세일" />
+          </div>
+          <div>
+            <label>핫딜 배너명 (영문, 32자)</label>
+            <input id="saleLblEn" maxlength="32" value="Weekend Flash Sale" />
+          </div>
+          <div>
+            <label>시작 시각 (KST · 비우면 즉시 시작)</label>
+            <input id="saleStartDt" type="datetime-local" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--txt);">
+            <input id="saleActive" type="checkbox" checked style="width:auto;" /> 활성화
+          </label>
+          <button type="button" class="btn-mint" id="btnSaveSale">타임세일 저장 · 오픈</button>
+          <button type="button" id="btnResetSale">입력 초기화</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>타임세일 목록</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>상태</th><th>대상 품목</th><th>할인율</th><th>종료 시각 (KST)</th><th>관리</th></tr>
+            </thead>
+            <tbody id="tblSales"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 3: GIFTS -->
+    <section class="pane" id="pane-gifts">
+      <div class="card">
+        <h3 id="giftFormHdr">선물 우편함 보급품 발송 (서버 원자적 1회 수령 · 리더보드 속도감시 자동 면제)</h3>
+        <input type="hidden" id="giftId" value="0" />
+        <div class="grid-3">
+          <div>
+            <label>수신 대상 범위</label>
+            <select id="giftTargetMode">
+              <option value="*">전체 러너 (*)</option>
+              <option value="VETERAN">얼리 베타 테스터 전용 (VETERAN)</option>
+              <option value="CUSTOM">특정 러너 지정 (#TAG 또는 16자리 UID)</option>
+            </select>
+          </div>
+          <div>
+            <label>특정 러너 #TAG 또는 16자리 UID</label>
+            <input id="giftTargetCustom" placeholder="예: #4F1A 또는 A1B2C3D4E5F60011" disabled />
+          </div>
+          <div>
+            <label>수령 만료 시각 (KST · 비우면 무기한)</label>
+            <input id="giftExpDt" type="datetime-local" />
+            <div class="quick-chips">
+              <button type="button" class="btn-sm" data-gift-days="7">+7일</button>
+              <button type="button" class="btn-sm" data-gift-days="30">+30일</button>
+              <button type="button" class="btn-sm" data-gift-days="0">무기한</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label>우편 제목 (한글, 28자)</label>
+            <input id="giftTitleKo" maxlength="28" value="운영진 응원 보급품" />
+          </div>
+          <div>
+            <label>우편 제목 (영문, 32자)</label>
+            <input id="giftTitleEn" maxlength="32" value="Admin Supply Drop" />
+          </div>
+        </div>
+        <div class="grid-4" style="margin-top:10px;">
+          <div>
+            <label>지급 레니 (R)</label>
+            <input id="giftRenny" type="number" min="0" max="5000000" step="1000" value="0" />
+          </div>
+          <div>
+            <label>지급 광기 (MAD)</label>
+            <input id="giftMad" type="number" min="0" max="50000" step="50" value="0" />
+          </div>
+          <div>
+            <label>지급 강화석 (개)</label>
+            <input id="giftStones" type="number" min="0" max="200" step="1" value="0" />
+          </div>
+          <div>
+            <label>★확정 튜닝 보증권 (장)</label>
+            <input id="giftVoucher" type="number" min="0" max="50" step="1" value="0" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>장비 선물 지급 (이미 최대치 보유 중인 유저는 상점 정가 50% 레니로 자동 환급)</label>
+          <select id="giftItem"></select>
+        </div>
+        <div class="row-actions">
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--txt);">
+            <input id="giftActive" type="checkbox" checked style="width:auto;" /> 즉시 발송 활성화
+          </label>
+          <button type="button" class="btn-gold" id="btnSaveGift">★ 선물 발송 · 저장</button>
+          <button type="button" id="btnResetGift">입력 초기화</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>발송된 선물 우편 목록</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>상태</th><th>대상</th><th>제목 · 지급 보상</th><th>수령 인원</th><th>만료 (KST)</th><th>관리</th></tr>
+            </thead>
+            <tbody id="tblGifts"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 4: VERSION EXPIRY -->
+    <section class="pane" id="pane-versions">
+      <div class="card">
+        <h3>버전별 앱 실행 만료일 &amp; 최소 허용 세대 제어</h3>
+        <div class="hint" style="margin-bottom:12px;">
+          • <code>*</code> 규칙은 개별 버전 규칙이 없을 때 적용되는 기본값입니다. 만료 시각을 비우거나 <code>0</code>으로 저장하면 해당 버전의 잠금이 즉시 해제됩니다(워치 만료 화면의 <code>[기한 재확인]</code> 버튼 연동).
+        </div>
+        <div class="quick-chips" style="margin-bottom:12px;">
+          <button type="button" class="btn-sm btn-danger" id="btnPresetLock051">프리셋: 구버전 0.51b 즉시 만료 잠금</button>
+          <button type="button" class="btn-sm btn-mint" id="btnPresetOpen060">프리셋: 현행 v0.9b (RC1) 무기한 정상 운영</button>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label>대상 버전 키 (예: <code>*</code>, <code>0.51b</code>, <code>0.9b</code>)</label>
+            <input id="verKey" maxlength="16" value="*" />
+          </div>
+          <div>
+            <label>최소 허용 세대 번호 (기본 2 = v0.9b RC1+)</label>
+            <input id="verMinSeason" type="number" min="1" max="99" value="2" />
+          </div>
+          <div>
+            <label>실행 만료 시각 (KST · 비우면 무기한 허용)</label>
+            <input id="verExpDt" type="datetime-local" />
+            <div class="quick-chips">
+              <button type="button" class="btn-sm" id="btnVerNow">지금 즉시 만료</button>
+              <button type="button" class="btn-sm" id="btnVerUnlimited">제한 없음 (무기한)</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label>기한 표시 라벨 (24자, 예: RC1 / 2027.01.31)</label>
+            <input id="verLabel" maxlength="24" value="RC1" />
+          </div>
+          <div>
+            <label>만료 안내 문구 (한글, 60자)</label>
+            <input id="verMsgKo" maxlength="60" placeholder="예: v0.9b (RC1) 업데이트가 출시되었습니다!" />
+          </div>
+          <div>
+            <label>만료 안내 문구 (영문, 60자)</label>
+            <input id="verMsgEn" maxlength="60" placeholder="예: v0.9b (RC1) update is now live!" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-primary" id="btnSaveVersion">버전 규칙 저장 · 즉시 반영</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>등록된 버전 규칙</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>버전 (ver)</th><th>최소 세대</th><th>만료 시각 (KST)</th><th>라벨 · 안내 문구</th><th>관리</th></tr>
+            </thead>
+            <tbody id="tblVersions"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 5: MODERATION & SEASON RESET -->
+    <section class="pane" id="pane-mod">
+      <div class="grid-2">
+        <div class="card">
+          <h3>계정 제재 / 제재 해제 (16자리 워치 UID)</h3>
+          <div class="grid-2">
+            <div>
+              <label>대상 16자리 Hex UID</label>
+              <input id="banUidIn" maxlength="16" placeholder="A1B2C3D4E5F60011" />
+            </div>
+            <div>
+              <label>제재 상태</label>
+              <select id="banStateIn">
+                <option value="1">영구 제재 (리더보드·광장 차단)</option>
+                <option value="0">제재 해제 (정상 복구)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="btnApplyBan">계정 상태 변경</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>동적 금칙어 / 오탐 허용어 추가</h3>
+          <div class="grid-3">
+            <div>
+              <label>단어</label>
+              <input id="btTermIn" maxlength="32" placeholder="금칙어 또는 허용어" />
+            </div>
+            <div>
+              <label>모드</label>
+              <select id="btModeIn">
+                <option value="sub">부분 일치 차단 (sub)</option>
+                <option value="exact">완전 일치 차단 (exact)</option>
+                <option value="safe">오탐 예외 허용 (safe)</option>
+              </select>
+            </div>
+            <div>
+              <label>메모</label>
+              <input id="btNoteIn" maxlength="40" placeholder="사유 메모" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="btnAddTerm">금칙어 저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>동적 금칙어 목록</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단어</th><th>모드</th><th>메모</th><th>관리</th></tr></thead>
+            <tbody id="tblTerms"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#7a2e3a;">
+        <h3 style="color:var(--rose);">얼리 베타 테스터 스냅샷 &amp; v0.9b (RC1) 서버 클린 초기화</h3>
+        <div class="hint" style="margin-bottom:12px;">
+          1) <strong>[얼리 베타 테스터 명단 스냅샷]</strong>은 현재 D1의 모든 플레이 테이블에서 고유 16자리 UID를 <code>veteran_uids</code>에 안전하게 병합 백업합니다 (데이터 삭제 없음, 언제든 실행 가능).<br/>
+          2) <strong>[RC1 서버 초기화 실행]</strong>은 테스터 스냅샷을 먼저 수행한 뒤 <code>rankings, profiles, runner_crews, run_feed, feed_kudos, plaza_meta, plaza_uid_map, cloud_saves, cloud_transfers</code>를 비우고 1번 선물(<code>#84 산타 고깔모자</code>)을 활성화합니다. 실행 전 반드시 터미널에서 <code>wrangler d1 export</code>로 전체 SQL 백업본을 먼저 받아 두세요.
+        </div>
+        <div class="row-actions" style="margin-bottom:16px;">
+          <button type="button" class="btn-gold" id="btnSnapVeterans">★ 얼리 베타 테스터 명단 스냅샷 백업 (안전)</button>
+        </div>
+        <div class="grid-3" style="border-top:1px solid #2b3c50;padding-top:14px;">
+          <div>
+            <label>초기화 확인 문구 입력 (<code>RESET_RC1_NOW</code>)</label>
+            <input id="resetPhraseIn" placeholder="RESET_RC1_NOW" autocomplete="off" />
+          </div>
+          <div>
+            <label>옵션</label>
+            <label style="display:flex;align-items:center;gap:6px;color:var(--txt);margin-top:8px;">
+              <input id="resetClaimsChk" type="checkbox" checked style="width:auto;" /> 기존 선물 수령 이력도 초기화
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;color:var(--txt);margin-top:4px;">
+              <input id="lockOldVerChk" type="checkbox" style="width:auto;" /> 구버전(0.51b) 만료 잠금 동시 활성화
+            </label>
+          </div>
+          <div style="display:flex;align-items:end;">
+            <button type="button" class="btn-danger" id="btnExecReset">⚠ v0.9b (RC1) 서버 데이터 초기화 실행</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ITEMS_META = [{"id": 0, "ko": "나이스런 레볼 입문 EVA", "en": "NiceRun Revol EVA", "slot": "신발", "price": 3000, "mad": 0, "isMeme": 0}, {"id": 1, "ko": "나이스런 천마 41 워크호스", "en": "NiceRun Wing-Horse 41", "slot": "신발", "price": 55000, "mad": 0, "isMeme": 0}, {"id": 2, "ko": "호쾌 마시멜로 본드 맥스", "en": "Hokae Marshmallow Bond Max", "slot": "신발", "price": 65000, "mad": 0, "isMeme": 0}, {"id": 3, "ko": "삼선랩 에보-라이트 슈퍼폼", "en": "Tri-Stripe Evo-Lite SL", "slot": "신발", "price": 190000, "mad": 0, "isMeme": 0}, {"id": 4, "ko": "나이스런 알파포드 에어 카본", "en": "NiceRun Alpha-Pod Carbon", "slot": "신발", "price": 580000, "mad": 0, "isMeme": 0}, {"id": 5, "ko": "삼선랩 프로 138g 결전화", "en": "Tri-Stripe Pro 138 Racer", "slot": "신발", "price": 980000, "mad": 0, "isMeme": 0}, {"id": 6, "ko": "대회기념 에어메시 반팔티", "en": "Race-Giveaway Mesh Tee", "slot": "상의", "price": 4000, "mad": 0, "isMeme": 0}, {"id": 7, "ko": "파타고산 손바닥 패커블 방풍쉘", "en": "Patago-Peak Palm Wind Shell", "slot": "상의", "price": 78000, "mad": 0, "isMeme": 0}, {"id": 8, "ko": "미즈노을 발열그리드 베이스", "en": "Mizu-Glow Thermal Grid Base", "slot": "상의", "price": 165000, "mad": 0, "isMeme": 0}, {"id": 9, "ko": "나이스런 에어로 레이스 싱글렛", "en": "NiceRun Aero Race Singlet", "slot": "상의", "price": 360000, "mad": 0, "isMeme": 0}, {"id": 10, "ko": "나이스런 챌린지 5인치 쇼츠", "en": "NiceRun Challenge 5in Shorts", "slot": "하의", "price": 15000, "mad": 0, "isMeme": 0}, {"id": 11, "ko": "아머핏 6포켓 레이스 하프타이츠", "en": "ArmorFit 6-Pocket Half Tights", "slot": "하의", "price": 195000, "mad": 0, "isMeme": 0}, {"id": 12, "ko": "뉴밸런싱 기모 윈터 롱타이츠", "en": "Nu-Balance Brushed Tights", "slot": "하의", "price": 180000, "mad": 0, "isMeme": 0}, {"id": 13, "ko": "시엘하늘 세탁기 5패널 캡", "en": "Ciel-Sky Washable 5-Panel Cap", "slot": "헤드", "price": 25000, "mad": 0, "isMeme": 0}, {"id": 14, "ko": "폴라플리스 비니 & 넥워머", "en": "Polar-Fleece Beanie & Gaiter", "slot": "헤드", "price": 68000, "mad": 0, "isMeme": 0}, {"id": 15, "ko": "오클리어 통렌즈 와이드 고글", "en": "O-Clear Wide Shield Goggles", "slot": "페이스", "price": 220000, "mad": 0, "isMeme": 0}, {"id": 16, "ko": "라이트핏 광학 스마트 밴드", "en": "LiteFit Optical Smart Band", "slot": "워치", "price": 8000, "mad": 0, "isMeme": 0}, {"id": 17, "ko": "트리거코어 돌기형 폼롤러", "en": "TriggerCore Grid Foam Roller", "slot": "설비", "price": 85000, "mad": 0, "isMeme": 0}, {"id": 18, "ko": "폴라스타 H-텐 가슴 심박벨트", "en": "PolarStar H-Ten Chest Strap", "slot": "센서", "price": 180000, "mad": 0, "isMeme": 0}, {"id": 19, "ko": "솔라크로노 듀얼밴드 티타늄워치", "en": "SolarChrono Dual-Band Watch", "slot": "워치", "price": 1450000, "mad": 0, "isMeme": 0}, {"id": 20, "ko": "목욕탕 투라인 PVC 슬리퍼", "en": "Bathhouse 2-Stripe Slides", "slot": "기행·신발", "price": 5000, "mad": 0, "isMeme": 1}, {"id": 21, "ko": "악어구멍 사륜구동 러버클로그", "en": "Gator-Hole 4WD Foam Clogs", "slot": "기행·신발", "price": 35000, "mad": 200, "isMeme": 1}, {"id": 22, "ko": "조선 파발마 전통 볏짚 짚신", "en": "Joseon Courier Straw Shoes", "slot": "기행·신발", "price": 65000, "mad": 700, "isMeme": 1}, {"id": 23, "ko": "청청패션 14온스 생지 데님", "en": "Raw-Indigo 14oz Selvedge Jeans", "slot": "기행·하의", "price": 110000, "mad": 1500, "isMeme": 1}, {"id": 24, "ko": "해안공원 형광밴드 태닝 고수룩", "en": "Boardwalk Neon Band Pro Look", "slot": "기행·상의", "price": 180000, "mad": 4800, "isMeme": 1}, {"id": 25, "ko": "판교 출근길 풀수트 & 서류가방", "en": "Commuter Suit & Briefcase", "slot": "기행·상의", "price": 280000, "mad": 8200, "isMeme": 1}, {"id": 26, "ko": "서러브레드 적토마 라텍스 가면", "en": "Thoroughbred Horse Mask", "slot": "기행·헤드", "price": 360000, "mad": 15000, "isMeme": 1}, {"id": 27, "ko": "심해 다이버 롱 오리발", "en": "Deep-Sea Diver Long Fins", "slot": "기행·신발", "price": 480000, "mad": 20500, "isMeme": 1}, {"id": 28, "ko": "1인용 닥스훈트 탑승 에어슈트", "en": "1P Dachshund Step-In Air-Suit", "slot": "기행·하의", "price": 680000, "mad": 26500, "isMeme": 1}, {"id": 29, "ko": "쥬라기 티라노 에어 벌룬 수트", "en": "Jurassic T-Rex Balloon Suit", "slot": "기행·상의", "price": 1250000, "mad": 30000, "isMeme": 1}, {"id": 30, "ko": "나이스런 천마 스톰 방수트레일", "en": "NiceRun Wing-Storm WP Trail", "slot": "신발", "price": 210000, "mad": 0, "isMeme": 0}, {"id": 31, "ko": "컴프스퀴즈 에어벤트 여름 양말", "en": "Comp-Squeeze Air-Vent Socks", "slot": "양말", "price": 3000, "mad": 0, "isMeme": 0}, {"id": 32, "ko": "메리노울 동계 방한 양말", "en": "Merino Thermal Winter Socks", "slot": "양말", "price": 12000, "mad": 0, "isMeme": 0}, {"id": 33, "ko": "템발연구소 프로3 양말", "en": "ItemLab il-Pro3 Socks", "slot": "양말", "price": 95000, "mad": 0, "isMeme": 0}, {"id": 34, "ko": "버추얼런 스마트 인클라인 트레드밀", "en": "VirtualRun Smart Treadmill", "slot": "설비", "price": 1150000, "mad": 0, "isMeme": 0}, {"id": 35, "ko": "브룩개울 질소글리 맥스쿠션", "en": "Brook-Stream Nitro Max", "slot": "신발", "price": 92000, "mad": 0, "isMeme": 0}, {"id": 36, "ko": "호쾌 산양6 메가러그 트레일", "en": "Hokae Crag-Goat 6 Trail", "slot": "신발", "price": 225000, "mad": 0, "isMeme": 0}, {"id": 37, "ko": "오식스 트램펄린블라스트 5", "en": "O-Six Trampoline-Blast 5", "slot": "신발", "price": 185000, "mad": 0, "isMeme": 0}, {"id": 38, "ko": "써코닝 도파민스피드 나일론윙", "en": "Sauconing Dopamine-Wing", "slot": "신발", "price": 260000, "mad": 0, "isMeme": 0}, {"id": 39, "ko": "오식스 메가블래스터 2 장거리화", "en": "O-Six Mega-Blaster 2 LSD", "slot": "신발", "price": 420000, "mad": 0, "isMeme": 0}, {"id": 40, "ko": "온구름 스프레이붐 카본레이서", "en": "On-Cloudy Spray-Boom Carbon", "slot": "신발", "price": 640000, "mad": 0, "isMeme": 0}, {"id": 41, "ko": "오식스 스카이파리 풀카본 결전화", "en": "O-Six Sky-Paris Carbon Pro", "slot": "신발", "price": 820000, "mad": 0, "isMeme": 0}, {"id": 42, "ko": "살로마운틴 에스랩 울트라트레일", "en": "Salo-Peak Lab Ultra Trail", "slot": "신발", "price": 760000, "mad": 0, "isMeme": 0}, {"id": 43, "ko": "나이스런 나이트플래시 반사 반팔티", "en": "NiceRun Night-Flash Tee", "slot": "상의", "price": 52000, "mad": 0, "isMeme": 0}, {"id": 44, "ko": "온구름 아이스원사 냉감 싱글렛", "en": "On-Cloudy Ice-Yarn Singlet", "slot": "상의", "price": 145000, "mad": 0, "isMeme": 0}, {"id": 45, "ko": "브룩개울 야광비저블 360 자켓", "en": "Brook-Stream Night-Vis 360", "slot": "상의", "price": 195000, "mad": 0, "isMeme": 0}, {"id": 46, "ko": "살로마운틴 발수비드 초경량 방수쉘", "en": "Salo-Peak Bead-Dry Rain Shell", "slot": "상의", "price": 390000, "mad": 0, "isMeme": 0}, {"id": 47, "ko": "소어링 나노메시 레이스 스피드탑", "en": "Soar-Wing Nano-Mesh Race Top", "slot": "상의", "price": 520000, "mad": 0, "isMeme": 0}, {"id": 48, "ko": "시조새랩 알파인 하이브리드 후디", "en": "Fossil-Bird Alpine Hybrid", "slot": "상의", "price": 410000, "mad": 0, "isMeme": 0}, {"id": 49, "ko": "파타고산 트레일 포켓 2in1 쇼츠", "en": "Patago-Peak 2in1 Trail Shorts", "slot": "하의", "price": 88000, "mad": 0, "isMeme": 0}, {"id": 50, "ko": "나이스런 2인치 하이컷 스플릿쇼츠", "en": "NiceRun 2in High-Cut Split", "slot": "하의", "price": 240000, "mad": 0, "isMeme": 0}, {"id": 51, "ko": "룰루랄라 나이트리플렉스 롱타이츠", "en": "Lulu-Run Night-Reflex Tights", "slot": "하의", "price": 175000, "mad": 0, "isMeme": 0}, {"id": 52, "ko": "북유럽별 카고 7포켓 하프타이츠", "en": "Nord-Star 7-Pocket Cargo Tights", "slot": "하의", "price": 285000, "mad": 0, "isMeme": 0}, {"id": 53, "ko": "컴프스퀴즈 리커버리 압박 풀타이츠", "en": "Comp-Squeeze Recovery Tights", "slot": "하의", "price": 160000, "mad": 0, "isMeme": 0}, {"id": 54, "ko": "호쾌 에어로 오픈탑 썬바이저", "en": "Hokae Open-Top Sun Visor", "slot": "헤드", "price": 42000, "mad": 0, "isMeme": 0}, {"id": 55, "ko": "멀티튜브 쿨링 UV 헤어·넥밴드", "en": "Multi-Tube Cool UV Band", "slot": "헤드", "price": 38000, "mad": 0, "isMeme": 0}, {"id": 56, "ko": "알프스빔 광량감지 1100 헤드랜턴", "en": "Alps-Beam Auto 1100 Headlamp", "slot": "헤드", "price": 265000, "mad": 0, "isMeme": 0}, {"id": 57, "ko": "시조새랩 방풍써멀 귀덮개 비니", "en": "Fossil-Bird Wind-Block Beanie", "slot": "헤드", "price": 115000, "mad": 0, "isMeme": 0}, {"id": 58, "ko": "오발가락 물집방어 트레일 양말", "en": "Five-Toe Anti-Blister Socks", "slot": "양말", "price": 36000, "mad": 0, "isMeme": 0}, {"id": 59, "ko": "무적메리노 나이트 반사링 양말", "en": "Tough-Wool Night-Ring Socks", "slot": "양말", "price": 45000, "mad": 0, "isMeme": 0}, {"id": 60, "ko": "구디즈 플라밍고 노슬립 편광안경", "en": "Goodiez Flamingo No-Slip Shades", "slot": "페이스", "price": 48000, "mad": 0, "isMeme": 0}, {"id": 61, "ko": "루디옵틱 주야간 변색 레이스고글", "en": "Rudi-Optic Day-Night Shield", "slot": "페이스", "price": 310000, "mad": 0, "isMeme": 0}, {"id": 62, "ko": "나이스런 타공호흡 방한 마스크", "en": "NiceRun Breath-Hole Gaiter", "slot": "페이스", "price": 58000, "mad": 0, "isMeme": 0}, {"id": 63, "ko": "컴프스퀴즈 아이스쿨 UV 팔토시", "en": "Comp-Squeeze Ice UV Sleeves", "slot": "장갑·팔", "price": 46000, "mad": 0, "isMeme": 0}, {"id": 64, "ko": "나이스런 스마트터치 플리스장갑", "en": "NiceRun Touch-Tip Fleece Gloves", "slot": "장갑·팔", "price": 54000, "mad": 0, "isMeme": 0}, {"id": 65, "ko": "나이트비전 360 듀얼 LED 암밴드", "en": "Night-Vis 360 Dual LED Bands", "slot": "장갑·팔", "price": 62000, "mad": 0, "isMeme": 0}, {"id": 66, "ko": "알파인폴 클릭스트랩 트레일장갑", "en": "Alpine-Pole Click Trail Gloves", "slot": "장갑·팔", "price": 290000, "mad": 0, "isMeme": 0}, {"id": 67, "ko": "튜브웨이스트 360 무반동 러닝벨트", "en": "Tube-Waist 360 Zero-Bounce Belt", "slot": "보급팩", "price": 56000, "mad": 0, "isMeme": 0}, {"id": 68, "ko": "웨이스트빔 600 허리 라이트벨트", "en": "Waist-Beam 600 Floodlight Belt", "slot": "보급팩", "price": 185000, "mad": 0, "isMeme": 0}, {"id": 69, "ko": "살로마운틴 스킨핏 12L 울트라조끼", "en": "Salo-Peak SkinFit 12L Vest", "slot": "보급팩", "price": 340000, "mad": 0, "isMeme": 0}, {"id": 70, "ko": "오아시스백 보냉 아이스 플라스크팩", "en": "Oasis-Pak Insulated Ice Belt", "slot": "보급팩", "price": 125000, "mad": 0, "isMeme": 0}, {"id": 71, "ko": "잠스핏 슬개건 듀얼 무릎스트랩", "en": "Zams-Fit Dual Patella Strap", "slot": "보호대", "price": 64000, "mad": 0, "isMeme": 0}, {"id": 72, "ko": "컴프스퀴즈 산소부스트 카프슬리브", "en": "Comp-Squeeze O2 Calf Sleeves", "slot": "보호대", "price": 135000, "mad": 0, "isMeme": 0}, {"id": 73, "ko": "도이치니트 실리콘링 무릎보호대", "en": "Deutsch-Knit Silicone Knee Brace", "slot": "보호대", "price": 295000, "mad": 0, "isMeme": 0}, {"id": 74, "ko": "페이서프로 초경량 아몰레드 워치", "en": "Pacer-Pro Ultralight AMOLED", "slot": "워치", "price": 460000, "mad": 0, "isMeme": 0}, {"id": 75, "ko": "윈드포드 러닝파워 신발끈 센서", "en": "Wind-Pod Lace Power Sensor", "slot": "센서", "price": 380000, "mad": 0, "isMeme": 0}, {"id": 76, "ko": "본사운드 오픈귀 골전도 이어폰", "en": "BoneSound Open-Ear Headset", "slot": "센서", "price": 255000, "mad": 0, "isMeme": 0}, {"id": 77, "ko": "에어부츠 5챔버 공기압 마사지기", "en": "Air-Boots 5-Zone Leg Massager", "slot": "설비", "price": 540000, "mad": 0, "isMeme": 0}, {"id": 78, "ko": "볼트건 프로 퍼커션 마사지독", "en": "Volt-Gun Percussion Dock", "slot": "설비", "price": 890000, "mad": 0, "isMeme": 0}, {"id": 79, "ko": "케이육군 전설의 속건 보급반팔티", "en": "K-Army Legend Quick-Dry Tee", "slot": "기행·상의", "price": 45000, "mad": 400, "isMeme": 1}, {"id": 80, "ko": "화강암 픽셀 위장 전투복 하의", "en": "Granite Pixel Camo Pants", "slot": "기행·하의", "price": 135000, "mad": 2000, "isMeme": 1}, {"id": 81, "ko": "행군용 사막화 밀리터리 워커", "en": "20km March Desert Boots", "slot": "기행·신발", "price": 195000, "mad": 4000, "isMeme": 1}, {"id": 82, "ko": "완전군장 25kg 행군 배낭", "en": "25kg Full-Kit March Rucksack", "slot": "기행·보급팩", "price": 420000, "mad": 17500, "isMeme": 1}, {"id": 83, "ko": "위장포 보병 전술 헬멧 & 턱끈", "en": "Camo Infantry Helmet & Strap", "slot": "기행·헤드", "price": 260000, "mad": 7000, "isMeme": 1}, {"id": 84, "ko": "방울 달린 벨벳 산타 고깔모자", "en": "Jingle Velvet Santa Hat", "slot": "기행·헤드", "price": 18000, "mad": 550, "isMeme": 1}, {"id": 85, "ko": "풍성한 북극 산타 흰수염", "en": "Fluffy Arctic Santa Beard", "slot": "기행·페이스", "price": 120000, "mad": 2500, "isMeme": 1}, {"id": 86, "ko": "퍼 트림 벨벳 산타 코트 & 벨트", "en": "Fur-Trimmed Santa Coat", "slot": "기행·상의", "price": 290000, "mad": 9600, "isMeme": 1}, {"id": 87, "ko": "굴뚝행 빨간 산타 선물보따리", "en": "Chimney Red Santa Gift Sack", "slot": "기행·보급팩", "price": 340000, "mad": 13000, "isMeme": 1}, {"id": 88, "ko": "조선 선비 대나무 흑립 갓", "en": "Joseon Scholar Bamboo Gat", "slot": "기행·헤드", "price": 230000, "mad": 5800, "isMeme": 1}, {"id": 89, "ko": "공식 페이스메이커 헬륨 풍선깃발", "en": "Official Pacer Helium Balloons", "slot": "기행·보급팩", "price": 310000, "mad": 11200, "isMeme": 1}, {"id": 90, "ko": "보급소 인기스타 유기농 바나나탈", "en": "Aid-Station Giant Banana Suit", "slot": "기행·상의", "price": 560000, "mad": 23500, "isMeme": 1}, {"id": 91, "ko": "노란 하이파이브 왕손 응원장갑", "en": "Yellow High-Five Giant Glove", "slot": "기행·장갑·팔", "price": 155000, "mad": 3200, "isMeme": 1}, {"id": 92, "ko": "8비트 계단식 도트 썬글라스", "en": "8-Bit Pixelated Thug Shades", "slot": "기행·페이스", "price": 95000, "mad": 1100, "isMeme": 1}];
+    const ITEM_MAP = new Map(ITEMS_META.map(it => [it.id, it]));
+
+    let dashState = {
+      versionRules: [],
+      notices: [],
+      discounts: [],
+      gifts: [],
+      blockedTerms: []
+    };
+
+    function esc(s) {
+      return String(s ?? "")
+        .split("&").join("&amp;")
+        .split("<").join("&lt;")
+        .split(">").join("&gt;")
+        .split('"').join("&quot;")
+        .split("'").join("&#39;");
+    }
+
+    function showBanner(msg, isErr) {
+      const el = document.getElementById("statusBanner");
+      el.textContent = msg;
+      el.className = "status-banner " + (isErr ? "err" : "ok");
+    }
+
+    // KST(UTC+9) 고정 기준 datetime-local <-> UTC epoch seconds 변환
+    function tsToKstInput(ts) {
+      const n = Number(ts) | 0;
+      if (n <= 0) return "";
+      const d = new Date((n + 9 * 3600) * 1000);
+      const pad = v => String(v).padStart(2, "0");
+      return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    }
+
+    function kstInputToTs(val) {
+      const s = String(val || "").trim();
+      if (!s) return 0;
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s);
+      if (!m) return 0;
+      const utcMs = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0) - (9 * 3600 * 1000);
+      return Math.max(0, Math.floor(utcMs / 1000));
+    }
+
+    function fmtKst(ts) {
+      const n = Number(ts) | 0;
+      if (n <= 0) return "무기한";
+      return tsToKstInput(n).replace("T", " ") + " KST";
+    }
+
+    function formatTargetLabel(targetId) {
+      const t = Number(targetId) | 0;
+      if (t === -1)  return "상점 전 품목 (-1)";
+      if (t === -10) return "[풋 탭] 러닝화·양말 전체 (-10)";
+      if (t === -11) return "[의류 탭] 상의·하의 전체 (-11)";
+      if (t === -12) return "[악세 탭] 모자·고글·보급 전체 (-12)";
+      if (t === -13) return "[테크 탭] 워치·센서·설비 전체 (-13)";
+      if (t === -14) return "[기행 탭] 기행 장비 전체 (-14)";
+      const it = ITEM_MAP.get(t);
+      return it ? `#${it.id} ${it.ko} (${it.price.toLocaleString()} R)` : `아이템 #${t}`;
+    }
+
+    function populateItemSelectors() {
+      const saleSel = document.getElementById("saleTarget");
+      const giftSel = document.getElementById("giftItem");
+
+      const catOpts = [
+        [-1,  "★ 상점 전 품목 일괄 할인"],
+        [-10, "[탭 전체] 풋 (러닝화 · 양말)"],
+        [-11, "[탭 전체] 의류 (상의 · 하의)"],
+        [-12, "[탭 전체] 악세 (헤드 · 페이스 · 장갑 · 보급 · 보호대)"],
+        [-13, "[탭 전체] 테크 (워치 · 센서 · 마이룸 설비)"],
+        [-14, "[탭 전체] 기행 코스튬 24종"]
+      ];
+      saleSel.innerHTML = catOpts.map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("") +
+        ITEMS_META.map(it =>
+          `<option value="${it.id}">#${it.id} [${esc(it.slot)}] ${esc(it.ko)} — ${it.price.toLocaleString()} R${it.mad > 0 ? ` (${it.mad.toLocaleString()} MAD)` : ""}</option>`
+        ).join("");
+
+      giftSel.innerHTML = `<option value="-1">장비 없음 (재화 · 보증권만 지급)</option>` +
+        ITEMS_META.map(it =>
+          `<option value="${it.id}">#${it.id} [${esc(it.slot)}] ${esc(it.ko)} (정가 ${it.price.toLocaleString()} R / 중복환급 ${Math.floor(it.price / 2).toLocaleString()} R)</option>`
+        ).join("");
+    }
+
+    function updateSalePreview() {
+      const t = Number(document.getElementById("saleTarget").value) | 0;
+      const pct = Math.max(1, Math.min(65, Number(document.getElementById("salePct").value) | 0));
+      const el = document.getElementById("salePricePreview");
+      const it = ITEM_MAP.get(t);
+      if (it) {
+        const discP = Math.max(Math.floor((it.price * 35) / 100), Math.floor((it.price * (100 - pct)) / 100));
+        el.textContent = `정가 ${it.price.toLocaleString()} R → 할인가 ${discP.toLocaleString()} R (-${pct}%)`;
+      } else {
+        el.textContent = `선택 범위 모든 품목에 -${pct}% 할인가 자동 적용 (합산 최대 65% 상한)`;
+      }
+    }
+
+    async function callAdmin(payload) {
+      const base = String(document.getElementById("apiUrlIn").value || "https://api.hypeage.stream").trim().replace(/\/+$/, "");
+      const sec  = String(document.getElementById("adminSecIn").value || "").trim();
+      if (sec.length < 12) {
+        showBanner("12자 이상의 ADMIN_SECRET을 먼저 입력해 주세요.", true);
+        throw new Error("Missing secret");
+      }
+      try {
+        localStorage.setItem("hypeage_ops_api", base);
+        sessionStorage.setItem("hypeage_ops_sec", sec);
+      } catch (e) {}
+
+      const res = await fetch(`${base}/admin/ops`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Secret": sec
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        const msg = (data && data.error) ? data.error : `HTTP ${res.status}`;
+        showBanner(`요청 실패: ${msg}`, true);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function refreshDashboard(silentMsg) {
+      const data = await callAdmin({ action: "dashboard" });
+      dashState = data;
+      const c = data.counts || {};
+      document.getElementById("kpiRankings").textContent = Number(c.rankings || 0).toLocaleString();
+      document.getElementById("kpiFeeds").textContent    = Number(c.runFeed || 0).toLocaleString();
+      document.getElementById("kpiVeterans").textContent = Number(c.veterans || 0).toLocaleString();
+      document.getElementById("kpiClaims").textContent     = Number(c.giftClaims || 0).toLocaleString();
+      document.getElementById("kpiCloudSaves").textContent = Number(c.cloudSaves || 0).toLocaleString();
+      document.getElementById("kpiServerTime").textContent = fmtKst(data.ts || 0);
+
+      renderNotices(data.ts || 0);
+      renderSales(data.ts || 0);
+      renderGifts(data.ts || 0);
+      renderVersions(data.ts || 0);
+      renderTerms();
+      if (!silentMsg) showBanner("서버 운영 현황을 최신 상태로 동기화했습니다.", false);
+    }
+
+    function renderNotices(nowSec) {
+      const tb = document.getElementById("tblNotices");
+      const list = dashState.notices || [];
+      if (list.length === 0) {
+        tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">등록된 공지사항이 없습니다.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(n => {
+        const on = Number(n.active) === 1 && (n.end_ts <= 0 || n.end_ts > nowSec);
+        return `<tr>
+          <td><code>#${n.id}</code></td>
+          <td><span class="pill ${on ? "pill-on" : "pill-off"}">${on ? "게시중" : "비활성/만료"}</span></td>
+          <td><strong>[${esc(n.tag_ko)}] ${esc(n.title_ko)}</strong><br/><span style="color:var(--muted);font-size:0.78rem;">${esc(n.body_ko)}</span></td>
+          <td>${n.start_ts > 0 ? fmtKst(n.start_ts) : "즉시"} ~<br/>${fmtKst(n.end_ts)}</td>
+          <td>
+            <button type="button" class="btn-sm" data-act="edit-ntc" data-id="${n.id}">수정</button>
+            <button type="button" class="btn-sm" data-act="tog-ntc" data-id="${n.id}" data-cur="${n.active}">${Number(n.active) === 1 ? "숨김" : "켜기"}</button>
+            <button type="button" class="btn-sm btn-danger" data-act="del-ntc" data-id="${n.id}">삭제</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderSales(nowSec) {
+      const tb = document.getElementById("tblSales");
+      const list = dashState.discounts || [];
+      if (list.length === 0) {
+        tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">등록된 타임세일이 없습니다.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(s => {
+        const live = Number(s.active) === 1 && s.end_ts > nowSec && (s.start_ts <= 0 || s.start_ts <= nowSec);
+        const stTxt = Number(s.active) !== 1 ? "중지됨" : (s.end_ts <= nowSec ? "종료됨" : (s.start_ts > nowSec ? "예약됨" : "진행중"));
+        return `<tr>
+          <td><code>#${s.id}</code></td>
+          <td><span class="pill ${live ? "pill-on" : "pill-off"}">${stTxt}</span></td>
+          <td><strong>${esc(formatTargetLabel(s.target_id))}</strong><br/><span style="color:var(--muted);font-size:0.76rem;">${esc(s.label_ko)}</span></td>
+          <td><strong style="color:var(--volt);">-${Number(s.disc_pct) | 0}%</strong></td>
+          <td>${fmtKst(s.end_ts)}</td>
+          <td>
+            <button type="button" class="btn-sm" data-act="edit-sale" data-id="${s.id}">수정</button>
+            <button type="button" class="btn-sm" data-act="tog-sale" data-id="${s.id}" data-cur="${s.active}">${Number(s.active) === 1 ? "중지" : "켜기"}</button>
+            <button type="button" class="btn-sm btn-danger" data-act="del-sale" data-id="${s.id}">삭제</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderGifts(nowSec) {
+      const tb = document.getElementById("tblGifts");
+      const list = dashState.gifts || [];
+      if (list.length === 0) {
+        tb.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">발송된 선물이 없습니다.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(g => {
+        const on = Number(g.active) === 1 && (g.expire_ts <= 0 || g.expire_ts > nowSec);
+        const parts = [];
+        if (g.item_id >= 0) {
+          const it = ITEM_MAP.get(Number(g.item_id));
+          parts.push(it ? `★#${it.id} ${it.ko}` : `★아이템 #${g.item_id}`);
+        }
+        if (g.renny > 0)   parts.push(`+${Number(g.renny).toLocaleString()} R`);
+        if (g.mad > 0)     parts.push(`+${Number(g.mad).toLocaleString()} MAD`);
+        if (g.stones > 0)  parts.push(`강화석 +${g.stones}`);
+        if (g.voucher > 0) parts.push(`★보증권 +${g.voucher}`);
+
+        return `<tr>
+          <td><code>#${g.id}</code></td>
+          <td><span class="pill ${on ? "pill-on" : "pill-off"}">${on ? "수령가능" : "비활성/만료"}</span></td>
+          <td><span class="pill pill-gold">${esc(g.target_uid)}</span></td>
+          <td><strong>${esc(g.title_ko)}</strong><br/><span style="color:#88e5ff;font-size:0.79rem;">${esc(parts.join(" · "))}</span></td>
+          <td><strong>${Number(g.claimed_cnt || 0).toLocaleString()}명</strong></td>
+          <td>${fmtKst(g.expire_ts)}</td>
+          <td>
+            <button type="button" class="btn-sm" data-act="edit-gift" data-id="${g.id}">수정</button>
+            <button type="button" class="btn-sm" data-act="tog-gift" data-id="${g.id}" data-cur="${g.active}">${Number(g.active) === 1 ? "중지" : "켜기"}</button>
+            ${Number(g.id) === 1 ? "" : `<button type="button" class="btn-sm btn-danger" data-act="del-gift" data-id="${g.id}">삭제</button>`}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderVersions(nowSec) {
+      const tb = document.getElementById("tblVersions");
+      const list = dashState.versionRules || [];
+      tb.innerHTML = list.map(v => {
+        const locked = v.expire_ts > 0 && v.expire_ts <= nowSec;
+        return `<tr>
+          <td><strong><code>${esc(v.ver)}</code></strong></td>
+          <td>Gen ${Number(v.min_season) | 0}+</td>
+          <td>
+            <span class="pill ${locked ? "pill-off" : "pill-on"}">${locked ? "만료 차단중" : (v.expire_ts > 0 ? "만료 예약됨" : "무기한 정상")}</span><br/>
+            <span style="font-size:0.77rem;color:var(--muted);">${fmtKst(v.expire_ts)}</span>
+          </td>
+          <td><strong>${esc(v.exp_label || "-")}</strong><br/><span style="font-size:0.78rem;color:var(--muted);">${esc(v.msg_ko || "")}</span></td>
+          <td>
+            <button type="button" class="btn-sm" data-act="edit-ver" data-ver="${esc(v.ver)}">불러오기</button>
+            ${v.ver === "*" ? "" : `<button type="button" class="btn-sm btn-danger" data-act="del-ver" data-ver="${esc(v.ver)}">삭제</button>`}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderTerms() {
+      const tb = document.getElementById("tblTerms");
+      const list = dashState.blockedTerms || [];
+      if (list.length === 0) {
+        tb.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">추가된 동적 금칙어가 없습니다 (기본 700+ 사전은 상시 작동).</td></tr>`;
+        return;
+      }
+      tb.innerHTML = list.map(t => `<tr>
+        <td><code>${esc(t.term)}</code></td>
+        <td>${esc(t.mode)}</td>
+        <td>${esc(t.note)}</td>
+        <td><button type="button" class="btn-sm btn-danger" data-act="del-term" data-term="${esc(t.term)}">삭제</button></td>
+      </tr>`).join("");
+    }
+
+    // Tabs
+    document.querySelectorAll("#opsTabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-pane");
+        document.querySelectorAll("#opsTabs .tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === target));
+      });
+    });
+
+    // Live character counters
+    document.getElementById("ntcTitleKo").addEventListener("input", e => {
+      document.getElementById("ntcTitleKoCnt").textContent = `${e.target.value.length}/36`;
+    });
+    document.getElementById("ntcBodyKo").addEventListener("input", e => {
+      document.getElementById("ntcBodyKoCnt").textContent = `${e.target.value.length}/220`;
+    });
+
+    // Sale helpers
+    document.getElementById("saleTarget").addEventListener("change", updateSalePreview);
+    document.getElementById("salePct").addEventListener("input", updateSalePreview);
+    document.querySelectorAll("[data-sale-hrs]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const hrs = Number(btn.getAttribute("data-sale-hrs")) || 24;
+        const ts = Math.floor(Date.now() / 1000) + hrs * 3600;
+        document.getElementById("saleEndDt").value = tsToKstInput(ts);
+      });
+    });
+
+    // Gift helpers
+    document.getElementById("giftTargetMode").addEventListener("change", e => {
+      const isCust = e.target.value === "CUSTOM";
+      document.getElementById("giftTargetCustom").disabled = !isCust;
+    });
+    document.querySelectorAll("[data-gift-days]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const d = Number(btn.getAttribute("data-gift-days")) || 0;
+        document.getElementById("giftExpDt").value = d > 0 ? tsToKstInput(Math.floor(Date.now() / 1000) + d * 86400) : "";
+      });
+    });
+
+    // Version presets
+    document.getElementById("btnVerNow").addEventListener("click", () => {
+      document.getElementById("verExpDt").value = tsToKstInput(Math.floor(Date.now() / 1000) - 60);
+    });
+    document.getElementById("btnVerUnlimited").addEventListener("click", () => {
+      document.getElementById("verExpDt").value = "";
+    });
+    document.getElementById("btnPresetLock051").addEventListener("click", () => {
+      document.getElementById("verKey").value = "0.51b";
+      document.getElementById("verMinSeason").value = "2";
+      document.getElementById("verExpDt").value = tsToKstInput(Math.floor(Date.now() / 1000) - 60);
+      document.getElementById("verLabel").value = "구버전 베타 종료";
+      document.getElementById("verMsgKo").value = "v0.9b (RC1) 업데이트가 출시되었습니다!";
+      document.getElementById("verMsgEn").value = "v0.9b (RC1) update is now live!";
+    });
+    document.getElementById("btnPresetOpen060").addEventListener("click", () => {
+      document.getElementById("verKey").value = "0.9b";
+      document.getElementById("verMinSeason").value = "2";
+      document.getElementById("verExpDt").value = "";
+      document.getElementById("verLabel").value = "RC1";
+      document.getElementById("verMsgKo").value = "";
+      document.getElementById("verMsgEn").value = "";
+    });
+
+    // Reset forms
+    function resetNoticeForm() {
+      document.getElementById("ntcId").value = "0";
+      document.getElementById("ntcFormHdr").textContent = "인앱 공지사항 등록 / 수정 (최신 활성 3건 워치 자동 전송)";
+      document.getElementById("ntcTagKo").value = "공지";
+      document.getElementById("ntcTagEn").value = "NEWS";
+      document.getElementById("ntcTitleKo").value = "";
+      document.getElementById("ntcTitleEn").value = "";
+      document.getElementById("ntcBodyKo").value = "";
+      document.getElementById("ntcBodyEn").value = "";
+      document.getElementById("ntcStartDt").value = "";
+      document.getElementById("ntcEndDt").value = "";
+      document.getElementById("ntcActive").checked = true;
+      document.getElementById("ntcTitleKoCnt").textContent = "0/36";
+      document.getElementById("ntcBodyKoCnt").textContent = "0/220";
+    }
+    function resetSaleForm() {
+      document.getElementById("saleId").value = "0";
+      document.getElementById("saleFormHdr").textContent = "시간제 아이템 · 카테고리 할인 등록 (합산 최대 65% 안전 상한)";
+      document.getElementById("saleTarget").value = "-1";
+      document.getElementById("salePct").value = "25";
+      document.getElementById("saleLblKo").value = "주말 깜짝 타임세일";
+      document.getElementById("saleLblEn").value = "Weekend Flash Sale";
+      document.getElementById("saleStartDt").value = "";
+      document.getElementById("saleEndDt").value = tsToKstInput(Math.floor(Date.now() / 1000) + 86400);
+      document.getElementById("saleActive").checked = true;
+      updateSalePreview();
+    }
+    function resetGiftForm() {
+      document.getElementById("giftId").value = "0";
+      document.getElementById("giftFormHdr").textContent = "선물 우편함 보급품 발송 (서버 원자적 1회 수령 · 리더보드 속도감시 자동 면제)";
+      document.getElementById("giftTargetMode").value = "*";
+      document.getElementById("giftTargetCustom").value = "";
+      document.getElementById("giftTargetCustom").disabled = true;
+      document.getElementById("giftTitleKo").value = "운영진 응원 보급품";
+      document.getElementById("giftTitleEn").value = "Admin Supply Drop";
+      document.getElementById("giftRenny").value = "0";
+      document.getElementById("giftMad").value = "0";
+      document.getElementById("giftStones").value = "0";
+      document.getElementById("giftVoucher").value = "0";
+      document.getElementById("giftItem").value = "-1";
+      document.getElementById("giftExpDt").value = "";
+      document.getElementById("giftActive").checked = true;
+    }
+
+    document.getElementById("btnResetNotice").addEventListener("click", resetNoticeForm);
+    document.getElementById("btnResetSale").addEventListener("click", resetSaleForm);
+    document.getElementById("btnResetGift").addEventListener("click", resetGiftForm);
+    document.getElementById("btnConnect").addEventListener("click", () => refreshDashboard(false).catch(() => {}));
+
+    // CRUD Submit Handlers
+    document.getElementById("btnSaveNotice").addEventListener("click", async () => {
+      try {
+        await callAdmin({
+          action: "upsert_notice",
+          id: Number(document.getElementById("ntcId").value) | 0,
+          active: document.getElementById("ntcActive").checked ? 1 : 0,
+          tagKo: document.getElementById("ntcTagKo").value,
+          tagEn: document.getElementById("ntcTagEn").value,
+          titleKo: document.getElementById("ntcTitleKo").value,
+          titleEn: document.getElementById("ntcTitleEn").value,
+          bodyKo: document.getElementById("ntcBodyKo").value,
+          bodyEn: document.getElementById("ntcBodyEn").value,
+          startTs: kstInputToTs(document.getElementById("ntcStartDt").value),
+          endTs: kstInputToTs(document.getElementById("ntcEndDt").value)
+        });
+        resetNoticeForm();
+        await refreshDashboard(true);
+        showBanner("공지사항이 저장되어 즉시 반영되었습니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnSaveSale").addEventListener("click", async () => {
+      try {
+        await callAdmin({
+          action: "upsert_discount",
+          id: Number(document.getElementById("saleId").value) | 0,
+          active: document.getElementById("saleActive").checked ? 1 : 0,
+          targetId: Number(document.getElementById("saleTarget").value) | 0,
+          discPct: Number(document.getElementById("salePct").value) | 0,
+          labelKo: document.getElementById("saleLblKo").value,
+          labelEn: document.getElementById("saleLblEn").value,
+          startTs: kstInputToTs(document.getElementById("saleStartDt").value),
+          endTs: kstInputToTs(document.getElementById("saleEndDt").value)
+        });
+        resetSaleForm();
+        await refreshDashboard(true);
+        showBanner("타임세일 규칙이 저장되었습니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnSaveGift").addEventListener("click", async () => {
+      const mode = document.getElementById("giftTargetMode").value;
+      const targetUid = (mode === "CUSTOM")
+        ? String(document.getElementById("giftTargetCustom").value || "").trim().toUpperCase()
+        : mode;
+      try {
+        await callAdmin({
+          action: "upsert_gift",
+          id: Number(document.getElementById("giftId").value) | 0,
+          active: document.getElementById("giftActive").checked ? 1 : 0,
+          targetUid,
+          titleKo: document.getElementById("giftTitleKo").value,
+          titleEn: document.getElementById("giftTitleEn").value,
+          renny: Number(document.getElementById("giftRenny").value) | 0,
+          mad: Number(document.getElementById("giftMad").value) | 0,
+          stones: Number(document.getElementById("giftStones").value) | 0,
+          voucher: Number(document.getElementById("giftVoucher").value) | 0,
+          itemId: Number(document.getElementById("giftItem").value) | 0,
+          expireTs: kstInputToTs(document.getElementById("giftExpDt").value)
+        });
+        resetGiftForm();
+        await refreshDashboard(true);
+        showBanner("선물 우편이 저장되어 대상 워치로 발송 대기 중입니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnSaveVersion").addEventListener("click", async () => {
+      try {
+        await callAdmin({
+          action: "upsert_version",
+          ver: document.getElementById("verKey").value,
+          minSeason: Number(document.getElementById("verMinSeason").value) | 0,
+          expireTs: kstInputToTs(document.getElementById("verExpDt").value),
+          expLabel: document.getElementById("verLabel").value,
+          msgKo: document.getElementById("verMsgKo").value,
+          msgEn: document.getElementById("verMsgEn").value
+        });
+        await refreshDashboard(true);
+        showBanner("버전 만료 · 세대 규칙이 즉시 갱신되었습니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnApplyBan").addEventListener("click", async () => {
+      try {
+        await callAdmin({
+          action: "set_ban",
+          uid: document.getElementById("banUidIn").value,
+          banned: Number(document.getElementById("banStateIn").value) | 0
+        });
+        await refreshDashboard(true);
+        showBanner("계정 제재 상태가 업데이트되었습니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnAddTerm").addEventListener("click", async () => {
+      try {
+        await callAdmin({
+          action: "add_blocked_term",
+          term: document.getElementById("btTermIn").value,
+          mode: document.getElementById("btModeIn").value,
+          note: document.getElementById("btNoteIn").value
+        });
+        document.getElementById("btTermIn").value = "";
+        document.getElementById("btNoteIn").value = "";
+        await refreshDashboard(true);
+        showBanner("동적 금칙어 규칙이 반영되었습니다.", false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnSnapVeterans").addEventListener("click", async () => {
+      try {
+        const res = await callAdmin({ action: "snapshot_veterans" });
+        await refreshDashboard(true);
+        showBanner(`얼리 베타 테스터 UID 스냅샷 백업 완료! (총 ${Number(res.totalVeterans || 0).toLocaleString()}명 보존중)`, false);
+      } catch (e) {}
+    });
+
+    document.getElementById("btnExecReset").addEventListener("click", async () => {
+      const phrase = String(document.getElementById("resetPhraseIn").value || "").trim();
+      if (phrase !== "RESET_RC1_NOW") {
+        showBanner("확인 문구 'RESET_RC1_NOW'를 정확히 입력해야 초기화가 실행됩니다.", true);
+        return;
+      }
+      if (!window.confirm("정말로 v0.9b (RC1) 서버 플레이 데이터를 초기화하시겠습니까? (얼리 베타 테스터 UID 명단은 자동 백업·보존됩니다)")) {
+        return;
+      }
+      try {
+        const res = await callAdmin({
+          action: "execute_rc1_reset",
+          confirmPhrase: phrase,
+          resetClaims: document.getElementById("resetClaimsChk").checked ? 1 : 0,
+          lockOldVer: document.getElementById("lockOldVerChk").checked ? 1 : 0
+        });
+        document.getElementById("resetPhraseIn").value = "";
+        await refreshDashboard(true);
+        showBanner(`v0.9b (RC1) 클린 초기화 완료! 보존된 얼리베타 테스터: ${Number(res.veteransPreserved || 0).toLocaleString()}명`, false);
+      } catch (e) {}
+    });
+
+    // Delegated table action buttons
+    document.body.addEventListener("click", async e => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-act");
+      const id  = Number(btn.getAttribute("data-id")) | 0;
+
+      try {
+        if (act === "edit-ntc") {
+          const n = (dashState.notices || []).find(x => Number(x.id) === id);
+          if (!n) return;
+          document.getElementById("ntcId").value = String(n.id);
+          document.getElementById("ntcFormHdr").textContent = `공지 #${n.id} 수정 중`;
+          document.getElementById("ntcTagKo").value = n.tag_ko || "공지";
+          document.getElementById("ntcTagEn").value = n.tag_en || "NEWS";
+          document.getElementById("ntcTitleKo").value = n.title_ko || "";
+          document.getElementById("ntcTitleEn").value = n.title_en || "";
+          document.getElementById("ntcBodyKo").value = n.body_ko || "";
+          document.getElementById("ntcBodyEn").value = n.body_en || "";
+          document.getElementById("ntcStartDt").value = tsToKstInput(n.start_ts);
+          document.getElementById("ntcEndDt").value = tsToKstInput(n.end_ts);
+          document.getElementById("ntcActive").checked = Number(n.active) === 1;
+          document.getElementById("ntcTitleKoCnt").textContent = `${(n.title_ko || "").length}/36`;
+          document.getElementById("ntcBodyKoCnt").textContent = `${(n.body_ko || "").length}/220`;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (act === "tog-ntc") {
+          const next = Number(btn.getAttribute("data-cur")) === 1 ? 0 : 1;
+          await callAdmin({ action: "toggle_notice", id, active: next });
+          await refreshDashboard(true);
+        } else if (act === "del-ntc") {
+          if (!window.confirm(`공지 #${id} 항목을 삭제할까요?`)) return;
+          await callAdmin({ action: "delete_notice", id });
+          await refreshDashboard(true);
+        } else if (act === "edit-sale") {
+          const s = (dashState.discounts || []).find(x => Number(x.id) === id);
+          if (!s) return;
+          document.getElementById("saleId").value = String(s.id);
+          document.getElementById("saleFormHdr").textContent = `타임세일 #${s.id} 수정 중`;
+          document.getElementById("saleTarget").value = String(s.target_id);
+          document.getElementById("salePct").value = String(s.disc_pct);
+          document.getElementById("saleLblKo").value = s.label_ko || "";
+          document.getElementById("saleLblEn").value = s.label_en || "";
+          document.getElementById("saleStartDt").value = tsToKstInput(s.start_ts);
+          document.getElementById("saleEndDt").value = tsToKstInput(s.end_ts);
+          document.getElementById("saleActive").checked = Number(s.active) === 1;
+          updateSalePreview();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (act === "tog-sale") {
+          const next = Number(btn.getAttribute("data-cur")) === 1 ? 0 : 1;
+          await callAdmin({ action: "toggle_discount", id, active: next });
+          await refreshDashboard(true);
+        } else if (act === "del-sale") {
+          if (!window.confirm(`타임세일 #${id} 항목을 삭제할까요?`)) return;
+          await callAdmin({ action: "delete_discount", id });
+          await refreshDashboard(true);
+        } else if (act === "edit-gift") {
+          const g = (dashState.gifts || []).find(x => Number(x.id) === id);
+          if (!g) return;
+          document.getElementById("giftId").value = String(g.id);
+          document.getElementById("giftFormHdr").textContent = `선물 #${g.id} 수정 중`;
+          if (g.target_uid === "*" || g.target_uid === "VETERAN") {
+            document.getElementById("giftTargetMode").value = g.target_uid;
+            document.getElementById("giftTargetCustom").value = "";
+            document.getElementById("giftTargetCustom").disabled = true;
+          } else {
+            document.getElementById("giftTargetMode").value = "CUSTOM";
+            document.getElementById("giftTargetCustom").value = g.target_uid || "";
+            document.getElementById("giftTargetCustom").disabled = false;
+          }
+          document.getElementById("giftTitleKo").value = g.title_ko || "";
+          document.getElementById("giftTitleEn").value = g.title_en || "";
+          document.getElementById("giftRenny").value = String(g.renny || 0);
+          document.getElementById("giftMad").value = String(g.mad || 0);
+          document.getElementById("giftStones").value = String(g.stones || 0);
+          document.getElementById("giftVoucher").value = String(g.voucher || 0);
+          document.getElementById("giftItem").value = String(g.item_id ?? -1);
+          document.getElementById("giftExpDt").value = tsToKstInput(g.expire_ts);
+          document.getElementById("giftActive").checked = Number(g.active) === 1;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (act === "tog-gift") {
+          const next = Number(btn.getAttribute("data-cur")) === 1 ? 0 : 1;
+          await callAdmin({ action: "toggle_gift", id, active: next });
+          await refreshDashboard(true);
+        } else if (act === "del-gift") {
+          if (!window.confirm(`선물 #${id} 항목과 수령 기록을 삭제할까요?`)) return;
+          await callAdmin({ action: "delete_gift", id });
+          await refreshDashboard(true);
+        } else if (act === "edit-ver") {
+          const vk = btn.getAttribute("data-ver");
+          const v = (dashState.versionRules || []).find(x => x.ver === vk);
+          if (!v) return;
+          document.getElementById("verKey").value = v.ver;
+          document.getElementById("verMinSeason").value = String(v.min_season || 2);
+          document.getElementById("verExpDt").value = tsToKstInput(v.expire_ts);
+          document.getElementById("verLabel").value = v.exp_label || "";
+          document.getElementById("verMsgKo").value = v.msg_ko || "";
+          document.getElementById("verMsgEn").value = v.msg_en || "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (act === "del-ver") {
+          const vk = btn.getAttribute("data-ver");
+          if (!window.confirm(`버전 규칙 '${vk}'을(를) 삭제할까요?`)) return;
+          await callAdmin({ action: "delete_version", ver: vk });
+          await refreshDashboard(true);
+        } else if (act === "del-term") {
+          const term = btn.getAttribute("data-term");
+          await callAdmin({ action: "del_blocked_term", term });
+          await refreshDashboard(true);
+        }
+      } catch (err) {}
+    });
+
+    populateItemSelectors();
+    resetSaleForm();
+    try {
+      const savedApi = localStorage.getItem("hypeage_ops_api");
+      const savedSec = sessionStorage.getItem("hypeage_ops_sec");
+      if (savedApi) document.getElementById("apiUrlIn").value = savedApi;
+      if (savedSec) {
+        document.getElementById("adminSecIn").value = savedSec;
+        refreshDashboard(true).catch(() => {});
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
